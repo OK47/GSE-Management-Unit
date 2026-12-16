@@ -42,6 +42,8 @@
 #include "KJO_CAN_Command_Defs.h"
 #include "KJO_CAN_Client.h"
 #include <KJO_Status.h>              // Tag, Log_Message()
+#include <KJO_Clock_Serial.h>        // Clock_Serial_Poll(): laptop sets the RTC over USB
+#include <KJO_SD_Recover.h>          // SD error recovery
 #include <KJO_Status_Display.h>      // Report_Status()
 
 // --- Platform identifier for this build --------------------------------------
@@ -107,6 +109,7 @@ bool sd_ok  = false;   // set in setup(); used for CAN_GET_HEALTH_STATUS
 bool rtc_ok = false;   // set in setup(); used for CAN_GET_HEALTH_STATUS
 
 void Get_RTC_DateTime( uint16_t *date, uint16_t *time );
+void Service_Clock_And_SD();
 
 // Forward declaration needed here since Check_CAN()'s CAN_ARM_LCO_WATCH
 // case (below) sets this flag; its actual definition lives further down,
@@ -442,6 +445,7 @@ void setup()
     // (the boot log itself) would be stamped before any real time source
     // exists, permanently wrong since FAT only sets a file's creation
     // time once.
+    Serial.begin( 115200 );          // USB serial: laptop clock set (T<unix local seconds>)
     rtc_ok = RT_Clock.begin();
     if( !rtc_ok )
     {
@@ -461,6 +465,7 @@ void setup()
 
     // -- SD card ---------------------------------------------------------------
     sd_ok = SD.begin( CARD_CS );
+    KJO_SD_Recover_Begin( CARD_CS, nullptr, sd_ok );   // no radio shares this SPI bus
     if( !sd_ok )
     {
         Report_Status( &Screen, Tag::SDC, "init FAILED.", true );
@@ -531,6 +536,8 @@ void setup()
 // -----------------------------------------------------------------------------
 void loop()
 {
+    Service_Clock_And_SD();
+
     // Service QR release servo: follow CMD level, detect physical separation
     QR_Release.update();
 
@@ -835,6 +842,40 @@ String Format_Timestamp_Now()
 // SD.h's own "utility/SdFat.h" include, so no new #include is needed.
 // Leaves *date/*time untouched (falling back to the library's own default)
 // if the RTC never initialized.
+// Laptop clock set and SD recovery. The SD restart is only attempted while the
+// fill valve is closed and no QR test release is running (the valve position
+// read is only taken while the card is down).
+void Service_Clock_And_SD()
+{
+    uint32_t ut;
+    if( Clock_Serial_Poll( ut ) )
+    {
+        rtc_ok = RT_Clock.begin();                // begin() before adjust()
+        if( rtc_ok )
+        {
+            RT_Clock.adjust( DateTime( ut ) );
+            Log_Message( Tag::RTC, "time set from laptop." );
+        }
+        Serial.println( rtc_ok ? "OK clock set" : "FAIL rtc not found" );
+    }
+
+    if( !KJO_SD_Recover_Ok() )
+    {
+        sd_ok = false;
+        bool safe = !qr_test_release_active && Fill_Valve.isClosed();
+        if( KJO_SD_Recover_Poll( safe ) )
+        {
+            sd_ok = true;
+            if( log_file_name.length() == 0 )
+            {
+                log_file_name = Find_Available_File();
+                Log_Message( Tag::SYS, "GSEMU" );
+            }
+            Log_Message( Tag::SDC, "card restarted." );
+        }
+    }
+}
+
 void Get_RTC_DateTime( uint16_t *date, uint16_t *time )
 {
     if( !rtc_ok ) return;
