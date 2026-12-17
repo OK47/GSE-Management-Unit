@@ -69,7 +69,7 @@ constexpr uint8_t QR_SENSE_EIO         = AUX_IO_3_EIO;
 constexpr uint8_t  QR_SERVO_PWM_CHANNEL = 5;       // PCA9685 channel 5 ("Servo B")
 constexpr int      QR_SERVO_PWM_HOLD    = 2900;    // 12-bit PWM count, latch engaged (not released); set 2026-12-17 on the Servo Tuner
 constexpr int      QR_SERVO_PWM_OPEN    = 3400;    // 12-bit PWM count, latch released; set 2026-12-17 on the Servo Tuner
-constexpr uint16_t QR_SERVO_MOVE_MS     = 1000;    // ms — servo stroke time
+constexpr uint16_t QR_SERVO_MOVE_MS     = 1500;    // ms — servo stroke time (was 1000; 500-count stroke, 2026-12-17)
 
 // --- Relay class --------------------------------------------------------------
 //
