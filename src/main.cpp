@@ -310,7 +310,7 @@ Valve Fill_Valve( FILL_VALVE,
                   &Servos );
 
 // Umbilical quick-release servo  --  commanded over CAN (CAN_QR_RELEASE), one-shot (QR_Slave).
-// QR_SERVO_PWM_HOLD / QR_SERVO_PWM_OPEN calibrated March 2026 on the bench (see KJO_GPIO.h).
+// QR_SERVO_PWM_HOLD / QR_SERVO_PWM_OPEN recalibrated 2026-12-17 on the Servo Tuner (see KJO_GPIO.h).
 // Hardware constants from KJO_GPIO.h.
 QR_Slave QR_Release( QR_SERVO_PWM_CHANNEL,
                      QR_SERVO_PWM_HOLD, QR_SERVO_PWM_OPEN,
