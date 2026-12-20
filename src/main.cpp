@@ -862,6 +862,7 @@ void Service_Clock_And_SD()
     if( !KJO_SD_Recover_Ok() )
     {
         sd_ok = false;
+        if( !KJO_SD_Recover_Due() ) return;      // not time yet: skip the valve position read too
         bool safe = !qr_test_release_active && Fill_Valve.isClosed();
         if( KJO_SD_Recover_Poll( safe ) )
         {
