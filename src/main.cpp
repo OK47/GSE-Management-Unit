@@ -489,9 +489,11 @@ void setup()
     Report_Status( &Screen, Tag::ADC, "ready.", true );
 
     // -- Servo wing ------------------------------------------------------------
-    Servos.begin();
+    // begin() returns false when the PCA9685 does not answer on I2C.
+    bool servo_driver_ok = Servos.begin();
     Servos.setPWMFreq( SERVO_FREQUENCY );
-    Report_Status( &Screen, Tag::SER, "ready.", true );
+    Report_Status( &Screen, Tag::SER, servo_driver_ok ? "ready." : "driver NOT FOUND!", true );
+    if( !servo_driver_ok ) Log_Message( Tag::SER, "PCA9685 did not answer on I2C -- no servo can move." );
 
     // -- Onboard ADC resolution ------------------------------------------------
     analogReadResolution( 12 );
@@ -527,6 +529,8 @@ void setup()
     // -- QR release servo (QR_Slave: sets servo to hold, configures CMD pin) --
     QR_Release.begin();
     Report_Status( &Screen, Tag::QRL, "servo ready.", true );
+    Log_Message( Tag::QRL, "driver register ch" + String( QR_SERVO_PWM_CHANNEL ) + " = "
+                 + String( Servos.getPWM( QR_SERVO_PWM_CHANNEL, true ) ) + " (hold command " + String( QR_SERVO_PWM_HOLD ) + ")" );
 
     Report_Status( &Screen, Tag::SYS, "ready.", true );
     Log_Message( Tag::SYS, "startup complete, version " + String( GSEMU_VERSION ) );
@@ -644,6 +648,7 @@ void Check_Buttons()
     {
         Report_Status( &Screen, Tag::FIL, "valve CLOSED (local).", false );
         Fill_Valve.close();
+        Log_Message( Tag::FIL, "driver register ch" + String( FILL_VALVE_PWM ) + " = " + String( Servos.getPWM( FILL_VALVE_PWM, true ) ) );
     }
 
     // Button C  --  manually command Fill valve OPEN
@@ -651,6 +656,7 @@ void Check_Buttons()
     {
         Report_Status( &Screen, Tag::FIL, "valve OPEN (local).", false );
         Fill_Valve.open();
+        Log_Message( Tag::FIL, "driver register ch" + String( FILL_VALVE_PWM ) + " = " + String( Servos.getPWM( FILL_VALVE_PWM, true ) ) );
     }
 
     prev_A = curr_A;
